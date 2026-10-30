@@ -40,6 +40,8 @@ type CredentialResultPolicy struct {
 	DisableCooling                bool
 	DevinModelLevelCooling        bool
 	TransientErrorCooldownSeconds int
+	// SoftQuotaThreshold is routing.soft-quota-threshold (fork). 0 disables.
+	SoftQuotaThreshold float64
 }
 
 // CredentialScopedFailure resolves the reported scope against provider policy.

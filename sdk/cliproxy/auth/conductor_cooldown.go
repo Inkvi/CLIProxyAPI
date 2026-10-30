@@ -2460,6 +2460,9 @@ func (m *Manager) markResult(ctx context.Context, result Result) bool {
 		}
 		wasTOSSkippedBefore = m.shouldSkipAntigravityTOSRefresh(auth)
 		policy := CredentialResultPolicy{DisableCooling: m.cooldownDisabledForAuth(auth), DevinModelLevelCooling: m.devinModelLevelCoolingEnabled(), TransientErrorCooldownSeconds: int(transientErrorCooldownSeconds.Load())}
+		if cfg, ok := m.runtimeConfig.Load().(*internalconfig.Config); ok && cfg != nil {
+			policy.SoftQuotaThreshold = cfg.Routing.SoftQuotaThreshold
+		}
 		effect := applyCredentialResult(ctx, auth, result, modelKey, now, responseHeaders, policy, rejectsToken, m.currentExecutionSeq)
 		if effect.stale {
 			m.mu.Unlock()
@@ -3665,7 +3668,7 @@ func applyCredentialResult(ctx context.Context, auth *Auth, result Result, model
 			modelState.Quota.ObserveResponseHeadersForProvider(result.Provider, responseHeaders, now)
 		}
 		if observedQuota {
-			if recoverAt, paused := applySoftQuota(auth, now); paused {
+			if recoverAt, paused := applySoftQuota(auth, policy.SoftQuotaThreshold, now); paused {
 				logEntryWithRequestID(ctx).Infof("auth %s reached its soft quota threshold, pausing until %s", auth.ID, recoverAt.Format(time.RFC3339))
 			}
 		}
