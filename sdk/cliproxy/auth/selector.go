@@ -801,6 +801,14 @@ func claudeCooldownMetadataForAuths(ctx context.Context, auths []*Auth, modelFor
 }
 
 func authPriority(auth *Auth) int {
+	priority := configuredAuthPriority(auth)
+	if priority < 0 && isPromotedBeforeReset(auth, time.Now()) {
+		return 0
+	}
+	return priority
+}
+
+func configuredAuthPriority(auth *Auth) int {
 	if auth == nil {
 		return 0
 	}
@@ -2018,6 +2026,7 @@ func (s *SessionAffinitySelector) Pick(ctx context.Context, provider, model stri
 	if err != nil && !s.rebindNeverForModel(model) && !isKeepalive {
 		return nil, err
 	}
+	available = dropDemotedAuths(available)
 	fallbackAuths := highestPriorityAuths(available)
 
 	modelKey := canonicalModelKey(model)
@@ -3262,6 +3271,7 @@ func (s *SessionAffinitySelector) pickLCP(ctx context.Context, provider, model s
 	if errAvailable != nil && !s.rebindNeverForModel(model) && !isKeepalive {
 		return nil, true, errAvailable
 	}
+	available = dropDemotedAuths(available)
 
 	preferExactModel := s.hasPerModelRebindNever()
 	var agNamespace string
