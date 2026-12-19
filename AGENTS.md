@@ -9,7 +9,7 @@ Go 1.26+ proxy server providing OpenAI/Gemini/Claude/Codex compatible APIs with 
 - Working branch: `soft-quota-threshold`, rebased on the latest upstream release tag.
 
 ## Fork Changes
-- Soft quota threshold (`sdk/cliproxy/auth/soft_quota.go`, hooked into `MarkResult` in `conductor_cooldown.go`):
+- Soft quota threshold (`sdk/cliproxy/auth/soft_quota.go`, hooked into `applyCredentialResult` in `conductor_cooldown.go`; the global threshold reaches it through `CredentialResultPolicy.SoftQuotaThreshold`):
   - `routing.soft-quota-threshold` (config, 0 disables): pauses a Claude or Codex credential that can bill paid overage (Claude `Overage-Status: allowed`, Codex credits available or unlimited) once its 5h/7d or primary/secondary usage reaches the threshold, until the window resets.
   - `soft_quota_threshold` (auth JSON field): per-credential override that applies even without paid overage.
   - Reuses the existing `credential_quota` cooldown, so the selector and scheduler skip the credential. The pause is in memory only; a restart clears it, and the next response re-applies it.
